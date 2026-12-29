@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Website](https://xullm.xulang.org)
 
-`xullm` (`github.com/xulang-org/xullm`) is a standalone, zero-C/C++-runtime LLM inference, serving, quantization, multimodal vision, structured decoding, and LoRA post-training engine written in pure Xu, compiled to native machine code (`arm64` / `x86_64`).
+`xullm` (`github.com/xu-language/xullm`) is a standalone, zero-C/C++-runtime LLM inference, serving, quantization, multimodal vision, structured decoding, and LoRA post-training engine written in pure Xu, compiled to native machine code (`arm64` / `x86_64`).
 
 It provides a `llama.cpp`-style single-binary CLI and OpenAI/Anthropic/Ollama-compatible HTTP server built directly on Xu's lower-level `#tensor`, `#sync/pool`, `#net/http`, `#image`, and MIR tensor-fusion infrastructure (`--tensor-fusion --tensor-fast-math`). Lower-level tensor primitives remain in `xu/src/tensor` and GPU backends remain in `packages/gpu` / `packages/llm_metal`.
 

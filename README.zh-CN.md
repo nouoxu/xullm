@@ -2,7 +2,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [官网](https://xullm.xulang.org/zh/)
 
-`xullm`（`github.com/xulang-org/xullm`）是从原 `examples/llm_engine` 独立出的纯 Xu 本地大模型推理、服务、离线量化、多模态视觉（VLM）、语法约束解码与 LoRA 后训练引擎，直接编译为原生机器码（`arm64` / `x86_64`），零 C/C++ 推理运行时依赖。
+`xullm`（`github.com/xu-language/xullm`）是从原 `examples/llm_engine` 独立出的纯 Xu 本地大模型推理、服务、离线量化、多模态视觉（VLM）、语法约束解码与 LoRA 后训练引擎，直接编译为原生机器码（`arm64` / `x86_64`），零 C/C++ 推理运行时依赖。
 
 它提供类似 `llama.cpp` 的单二进制 CLI 与兼容 OpenAI / Anthropic / Responses / Ollama 的 HTTP/SSE 服务，底层直接复用 Xu 标准库 `#tensor`、`#sync/pool`、`#net/http`、`#image` 以及编译器 MIR 张量融合（`--tensor-fusion --tensor-fast-math`）；底层张量原语保留在 `xu/src/tensor`，GPU 后端保留在 `packages/gpu` 与 `packages/llm_metal`。
 
