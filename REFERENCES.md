@@ -32,3 +32,7 @@
 
 - **Vision Transformer (ViT) & LLaVA**: Alexey Dosovitskiy et al. (ICLR 2021), [*An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale*](https://arxiv.org/abs/2010.11929); Haotian Liu et al. (NeurIPS 2023), [*Visual Instruction Tuning*](https://arxiv.org/abs/2304.08485) — `vision/mod.xu`.
 - **SentencePiece & Byte-Pair Encoding (BPE)**: Taku Kudo & John Richardson (EMNLP 2018), [*SentencePiece: A Simple and Language Independent Subword Tokenizer and Detokenizer for Neural Text Processing*](https://arxiv.org/abs/1808.06226); Rico Sennrich, Barry Haddow, Alexandra Birch (ACL 2016), [*Neural Machine Translation of Rare Words with Subword Units*](https://arxiv.org/abs/1508.07909) — `tokenizer/bpe.xu`, `gbnf/mod.xu`.
+
+## Verified Self-Update (`v0.3.0`)
+
+- **Cryptographic Integrity & Release Signatures**: NIST [*FIPS 180-4 (SHA-256)*](https://csrc.nist.gov/pubs/fips/180-4/final), IETF [*RFC 8032 (Ed25519)*](https://www.rfc-editor.org/rfc/rfc8032) (optional `SHA256SUMS.sig` verification), and Semantic Versioning 2.0.0 ([*semver.org*](https://semver.org/)) — `cli/updater.xu`, `cli/updater_host.xu`, `scripts/package.py`.

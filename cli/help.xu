@@ -33,6 +33,7 @@ fn print_main_help() {
     println("Models & Quantization:")
     println("  quantize       Quantize SafeTensors, HF directory, or GGUF to GGUF v3")
     println("  models         Manage local model cache (list, pull, rm)")
+    println("  self-update    SHA-256 verified self-update (--check, --rollback, --mirror, --json)")
     println("  merge-lora     Merge a PEFT SafeTensors LoRA adapter into F32 base weights")
     println("")
     println("Post-Training & LoRA:")

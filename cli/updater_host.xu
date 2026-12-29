@@ -1,0 +1,623 @@
+@cli
+
+#archive/tar
+#archive/zip
+#compress/gzip
+#crypto/ed25519
+#crypto/sha256
+#encoding/base64
+#encoding/json
+#errors
+#mcore
+#net/http
+#os
+#os/exec
+#path/filepath
+#strconv
+#strings
+#time
+
+pub fn updater_verify_ed25519(sums_raw &string, sig_b64 &string, pub_b64 &string) bool {
+    ps := strings.trim_space(pub_b64)
+    ss := strings.trim_space(sig_b64)
+    if ps.len == 0 || ss.len == 0 { << false }
+    pub_raw := base64.decode_string(ps) >>> (e) {
+        _ := e.msg()
+        << false
+    }
+    sig_raw := base64.decode_string(ss) >>> (e) {
+        _ := e.msg()
+        << false
+    }
+    if pub_raw.len != 32 || sig_raw.len != 64 { << false }
+    msg := XULLM_UPD_SIG_DOMAIN + "\n" + *sums_raw
+    << ed25519.verify(&pub_raw, &msg, &sig_raw)
+}
+
+fn upd_try_rm(p &string) {
+    _ := os.remove(*p + "") >>> (e) {
+        _ := e.msg()
+        <<
+    }
+}
+fn upd_try_rm_all(p &string) {
+    _ := os.remove_all(*p + "") >>> (e) {
+        _ := e.msg()
+        <<
+    }
+}
+fn upd_try_chmod(p &string, mode int) {
+    if const @target_os == "windows" {
+        _ := p
+        _ := mode
+        <<
+    }
+    _ := os.chmod(*p + "", mode) >>> (e) {
+        _ := e.msg()
+        <<
+    }
+}
+fn upd_try_abs(p &string) string {
+    << filepath.abs(p) >>> (e) {
+        _ := e.msg()
+        << *p + ""
+    }
+}
+fn upd_try_readlink(p &string) string {
+    << os.readlink(*p + "") >>> (e) {
+        _ := e.msg()
+        << ""
+    }
+}
+fn upd_try_fsize(p &string) int {
+    st := os.stat_ex(*p + "") >>> (e) {
+        _ := e.msg()
+        << 0
+    }
+    if st.is_dir { << 0 }
+    << st.size
+}
+fn upd_try_entries(d &string) []os.DirEntry {
+    << os.entries(*d + "") >>> (e) {
+        _ := e.msg()
+        << []os.DirEntry{}
+    }
+}
+fn upd_try_rename(a &string, b &string, err $&string) bool {
+    _ := os.rename(*a + "", *b + "") >>> (e) {
+        *err = e.msg()
+        << false
+    }
+    *err = ""
+    << true
+}
+fn upd_try_write(p &string, data &string, err $&string) bool {
+    _ := os.write(*p + "", *data + "") >>> (e) {
+        *err = e.msg()
+        << false
+    }
+    *err = ""
+    << true
+}
+fn upd_try_read(p &string, err $&string) string {
+    << os.read(*p + "") >>> (e) {
+        *err = e.msg()
+        << ""
+    }
+}
+fn upd_try_mkdir(d &string, err $&string) bool {
+    _ := os.mkdir_all(*d + "") >>> (e) {
+        *err = e.msg()
+        << false
+    }
+    *err = ""
+    << true
+}
+
+fn upd_follow_links(raw &string) string {
+    $cur := *raw + ""
+    if const @target_os == "windows" { << cur }
+    for _ in 0:16 {
+        lk := upd_try_readlink(&cur)
+        if lk.len == 0 { <- }
+        if strings.has_prefix(&lk, "/") { cur = upd_try_abs(&lk) }
+        else {
+            par := filepath.dir(&cur)
+            jn := upd_join_path(&par, &lk)
+            cur = upd_try_abs(&jn)
+        }
+    }
+    << cur
+}
+
+pub fn upd_resolve_exe(install_dir &string) string {
+    $bn := "xullm"
+    if const @target_os == "windows" { bn = "xullm.exe" }
+    ov := strings.trim_space(install_dir)
+    if ov.len > 0 {
+        ao := upd_try_abs(&ov)
+        << upd_join_path(&ao, &bn)
+    }
+    if const @target_os == "linux" {
+        pe := os.readlink("/proc/self/exe") >>> (e) {
+            _ := e.msg()
+            << ""
+        }
+        if pe.len > 0 { << pe }
+    }
+    args := os.args()
+    if args.len > 0 && args[0].len > 0 {
+        a0 := args[0] + ""
+        $r := ""
+        if upd_index_of_byte(&a0, 47, 0) >= 0 || upd_index_of_byte(&a0, 92, 0) >= 0 { r = upd_try_abs(&a0) }
+        else {
+            f := exec.look_path(a0 + "") >>> (e) {
+                _ := e.msg()
+                << ""
+            }
+            if f.len > 0 { r = upd_try_abs(&f) } else { r = upd_try_abs(&a0) }
+        }
+        if r.len > 0 { << upd_follow_links(&r) }
+    }
+    << ""
+}
+
+fn upd_nonce() string {
+    ns := time.instant().nanoseconds() & 0xfffffff
+    << strconv.itoa(os.getpid()) + "." + strconv.itoa(int(ns))
+}
+
+fn upd_temp_dir() string {
+    $td := os.temp_dir()
+    while td.len > 1 && (((td[td.len - 1] & 255) == 47) || ((td[td.len - 1] & 255) == 92)) {
+        td = td[0:(td.len - 1)]
+    }
+    if td.len > 0 { << td }
+    << "/tmp"
+}
+
+fn upd_http_get(raw_url &string, allow_insecure bool, timeout_sec int, out_err $&string) http.Response {
+    if !updater_validate_url(raw_url, allow_insecure, out_err) { << http.new_response() }
+    $c := http.new_client()
+    c.set_timeout(timeout_sec * 1000000000)
+    c.set_disable_compression(true)
+    $hdr := "User-Agent: xullm/" + mcore.XULLM_VERSION + "\r\n"
+    $tok := os.getenv("GITHUB_TOKEN")
+    if tok.len == 0 { tok = os.getenv("GH_TOKEN") }
+    if tok.len > 0 && strings.has_prefix(raw_url, "https://api.github.com/") {
+        hdr = hdr + "Authorization: Bearer " + tok + "\r\n"
+    }
+    empty := ""
+    << c.do_extra("GET", *raw_url + "", hdr, &empty) >>> (e) {
+        *out_err = e.msg()
+        << http.new_response()
+    }
+}
+
+fn upd_try_body(raw_url &string, allow_insecure bool, timeout_sec int, body_out $&string, err_out $&string) int {
+    r := upd_http_get(raw_url, allow_insecure, timeout_sec, err_out)
+    if err_out.len > 0 { << 0 }
+    *body_out = r.body()
+    << r.status_code()
+}
+
+fn upd_extract_throwing(arch_bytes &string, is_zip bool, dest_dir &string) int {
+    os.mkdir_all(*dest_dir + "") >>>
+    $cnt := 0
+    if is_zip {
+        $zr := zip.new_reader(arch_bytes)
+        while true {
+            f := zr.next() >>> (e) {
+                m := e.msg()
+                if m == "EOF" || strings.contains(&m, "EOF") { <- }
+                >> e
+            }
+            if f.name.len == 0 { <- }
+            if cnt >= XULLM_UPD_MAX_ENTRIES { >> errors.new("archive entry limit exceeded") }
+            $pe := ""
+            rel := updater_sanitize_rel(&f.name, $&pe)
+            if pe.len > 0 { >> errors.new(pe) }
+            if rel.len == 0 { -> }
+            dst := upd_join_path(dest_dir, &rel)
+            if f.is_dir() { os.mkdir_all(dst) >>> }
+            else {
+                os.mkdir_all(filepath.dir(&dst)) >>>
+                _ := os.write(dst + "", f.body) >>>
+            }
+            cnt += 1
+        }
+        << cnt
+    }
+    td := gzip.decompress_limit(arch_bytes, XULLM_UPD_MAX_BYTES * 2) >>>
+    $tr := tar.new_reader(&td)
+    while true {
+        f := tr.next() >>> (e) {
+            m := e.msg()
+            if m == "EOF" || strings.contains(&m, "EOF") { <- }
+            >> e
+        }
+        if f.name.len == 0 { <- }
+        if cnt >= XULLM_UPD_MAX_ENTRIES { >> errors.new("archive entry limit exceeded") }
+        if f.typeflag == tar.TYPE_SYMLINK || f.typeflag == tar.TYPE_LINK ||
+           f.typeflag == tar.TYPE_CHAR || f.typeflag == tar.TYPE_BLOCK || f.typeflag == tar.TYPE_FIFO {
+            >> errors.new("unsafe link/device entry in archive")
+        }
+        $pe := ""
+        rel := updater_sanitize_rel(&f.name, $&pe)
+        if pe.len > 0 { >> errors.new(pe) }
+        if rel.len == 0 { -> }
+        dst := upd_join_path(dest_dir, &rel)
+        if f.typeflag == tar.TYPE_DIR { os.mkdir_all(dst) >>> }
+        else {
+            os.mkdir_all(filepath.dir(&dst)) >>>
+            _ := os.write(dst + "", f.body) >>>
+            $m := f.mode & 0x1ff
+            if m == 0 { m = 420 }
+            upd_try_chmod(&dst, m)
+        }
+        cnt += 1
+    }
+    << cnt
+}
+
+fn upd_extract_verified(arch_bytes &string, is_zip bool, dest_dir &string, out_err $&string) int {
+    n := upd_extract_throwing(arch_bytes, is_zip, dest_dir) >>> (e) {
+        *out_err = e.msg()
+        << -1
+    }
+    *out_err = ""
+    << n
+}
+
+fn upd_find_file(dir &string, want &string, depth int) string {
+    if depth > 6 { << "" }
+    ents := upd_try_entries(dir)
+    for i in 0:ents.len {
+        nm := ents[i].name + ""
+        full := upd_join_path(dir, &nm)
+        if ents[i].is_dir {
+            f := upd_find_file(&full, want, depth + 1)
+            if f.len > 0 { << f }
+        } else if nm == *want { << full }
+    }
+    << ""
+}
+
+fn upd_atomic_replace(dst &string, data &string, bak_out $&string, out_err $&string) bool {
+    ddir := filepath.dir(dst)
+    if !upd_try_mkdir(&ddir, out_err) { << false }
+    prev := *dst + ".prev"
+    tmp := *dst + ".new." + upd_nonce()
+    if !upd_try_write(&tmp, data, out_err) { << false }
+    upd_try_chmod(&tmp, 493)
+    if upd_try_fsize(dst) > 0 {
+        upd_try_rm(&prev)
+        if const @target_os == "windows" {
+            if !upd_try_rename(dst, &prev, out_err) {
+                upd_try_rm(&tmp)
+                << false
+            }
+            if !upd_try_rename(&tmp, dst, out_err) {
+                $ign := ""
+                _ := upd_try_rename(&prev, dst, $&ign)
+                upd_try_rm(&tmp)
+                << false
+            }
+        } else {
+            $re := ""
+            ob := upd_try_read(dst, $&re)
+            if re.len == 0 {
+                $we := ""
+                _ := upd_try_write(&prev, &ob, $&we)
+                upd_try_chmod(&prev, 493)
+            }
+            if !upd_try_rename(&tmp, dst, out_err) {
+                upd_try_rm(&tmp)
+                << false
+            }
+        }
+        *bak_out = prev
+    } else {
+        if !upd_try_rename(&tmp, dst, out_err) {
+            upd_try_rm(&tmp)
+            << false
+        }
+        *bak_out = ""
+    }
+    *out_err = ""
+    << true
+}
+
+fn upd_parse_tag(raw &string) string {
+    d := json.parse(raw)
+    if !d.ok() || !d.is_dict(d.root()) { << "" }
+    tn := d.get(d.root(), "tag_name")
+    if tn < 0 || !d.is_string(tn) { << "" }
+    << d.as_string(tn) >>> (e) {
+        _ := e.msg()
+        << ""
+    }
+}
+
+pub fn updater_check_sync(req_tag &string, url_ov &string, allow_insecure bool, out_err $&string) UpdateInfo {
+    tgt := updater_target_triple()
+    $info := UpdateInfo{
+        current_version: mcore.XULLM_VERSION, latest_version: "", tag: "", target: tgt + "",
+        update_available: false, archive_name: "", archive_url: "", expected_sha256: "",
+        checksums_url: "", release_url: "", signature_verified: false, source: ""
+    }
+    $mirror := strings.trim_right(&strings.trim_space(url_ov), "/")
+    if mirror.len == 0 {
+        em := os.getenv("XULLM_UPDATE_MIRROR")
+        mirror = strings.trim_right(&strings.trim_space(&em), "/")
+    }
+    $api_base := XULLM_API_BASE
+    $web_base := XULLM_WEB_BASE
+    is_custom := mirror.len > 0
+    if is_custom {
+        if !updater_validate_url(&mirror, allow_insecure, out_err) { << info }
+        api_base = mirror + ""
+        web_base = mirror + ""
+        info.source = mirror + ""
+    } else { info.source = "github:" + XULLM_GITHUB_REPO }
+    $rtag := strings.trim_space(req_tag)
+    if rtag.len > 0 && !strings.has_prefix(&rtag, "v") && !strings.has_prefix(&rtag, "V") { rtag = "v" + rtag }
+    $api_url := api_base + "/latest"
+    if rtag.len > 0 { api_url = api_base + "/tags/" + rtag }
+    $jb := ""
+    $je := ""
+    jst := upd_try_body(&api_url, allow_insecure, 20, $&jb, $&je)
+    jb_tr := strings.trim_space(&jb)
+    if jst == 200 && strings.has_prefix(&jb_tr, "{") {
+        tv := upd_parse_tag(&jb)
+        if tv.len > 0 { info.tag = tv }
+    }
+    $cands := []string{}
+    $bases := []string{}
+    if info.tag.len > 0 {
+        b := web_base + "/download/" + info.tag
+        cands.push(b + "/SHA256SUMS.txt")
+        bases.push(b + "")
+        cands.push(b + "/SHA256SUMS")
+        bases.push(b + "")
+    } else if rtag.len > 0 {
+        b := web_base + "/download/" + rtag
+        cands.push(b + "/SHA256SUMS.txt")
+        bases.push(b + "")
+    } else {
+        b := web_base + "/latest/download"
+        cands.push(b + "/SHA256SUMS.txt")
+        bases.push(b + "")
+    }
+    if is_custom {
+        cands.push(web_base + "/SHA256SUMS.txt")
+        bases.push(web_base + "")
+    }
+    $sums_raw := ""
+    $dl_base := ""
+    for ci in 0:cands.len {
+        $sb := ""
+        $se := ""
+        if upd_try_body(&cands[ci], allow_insecure, 25, $&sb, $&se) == 200 && sb.len >= 66 {
+            sums_raw = sb
+            info.checksums_url = cands[ci] + ""
+            dl_base = bases[ci] + ""
+            <-
+        }
+    }
+    if sums_raw.len == 0 {
+        *out_err = "failed downloading SHA256SUMS.txt from " + info.source
+        << info
+    }
+    ep_raw := os.getenv("XULLM_UPDATE_ED25519_PUB")
+    ep := strings.trim_space(&ep_raw)
+    if ep.len > 0 {
+        sig_u := info.checksums_url + ".sig"
+        $sig_b := ""
+        $sig_e := ""
+        if upd_try_body(&sig_u, allow_insecure, 15, $&sig_b, $&sig_e) == 200 && strings.trim_space(&sig_b).len > 0 {
+            if !updater_verify_ed25519(&sums_raw, &sig_b, &ep) {
+                *out_err = "Ed25519 signature verification FAILED for " + info.checksums_url
+                << info
+            }
+            info.signature_verified = true
+        }
+    }
+    if info.tag.len == 0 {
+        if rtag.len > 0 { info.tag = rtag + "" }
+        else {
+            dv := updater_discover_version_from_sums(&sums_raw, &info.target)
+            if dv.len == 0 {
+                *out_err = "unable to determine latest xullm version"
+                << info
+            }
+            info.tag = "v" + dv
+        }
+    }
+    if strings.has_suffix(&dl_base, "/latest/download") { dl_base = web_base + "/download/" + info.tag }
+    info.release_url = web_base + "/tag/" + info.tag
+    ver := upd_strip_v(&info.tag)
+    info.latest_version = ver + ""
+    info.tag = "v" + ver
+    an := updater_archive_for(&ver, &info.target)
+    info.archive_name = an + ""
+    dig := updater_find_sha256(&sums_raw, &an)
+    if dig.len != 64 {
+        *out_err = "SHA256SUMS.txt missing entry for " + an
+        << info
+    }
+    info.expected_sha256 = dig
+    info.archive_url = strings.trim_right(&dl_base, "/") + "/" + an
+    info.update_available = updater_compare_semver(&info.current_version, &ver) < 0
+    *out_err = ""
+    << info
+}
+
+pub fn updater_apply_sync(req_tag &string, url_ov &string, install_dir &string, force bool, allow_insecure bool, out_err $&string) UpdateApplyResult {
+    $res := UpdateApplyResult{
+        from_version: mcore.XULLM_VERSION, to_version: "", target: updater_target_triple(),
+        install_path: "", backup_path: "", signature_verified: false, sha256: ""
+    }
+    exe := upd_resolve_exe(install_dir)
+    if exe.len == 0 {
+        *out_err = "unable to determine xullm executable path"
+        << res
+    }
+    info := updater_check_sync(req_tag, url_ov, allow_insecure, out_err)
+    if out_err.len > 0 { << res }
+    if !info.update_available && !force {
+        *out_err = "already up to date (current=" + info.current_version + ", latest=" + info.latest_version + ")"
+        << res
+    }
+    r := upd_http_get(&info.archive_url, allow_insecure, 120, out_err)
+    if out_err.len > 0 || r.status_code() != 200 {
+        if out_err.len == 0 { *out_err = "failed downloading " + info.archive_name }
+        << res
+    }
+    ab := r.body()
+    if ab.len == 0 || ab.len > XULLM_UPD_MAX_BYTES {
+        *out_err = "invalid archive size"
+        << res
+    }
+    asha := upd_to_lower(&sha256.sum256(ab + ""))
+    if asha != info.expected_sha256 {
+        *out_err = "SHA-256 verification FAILED for " + info.archive_name
+        << res
+    }
+    tb := upd_temp_dir()
+    sub := "xullm_upd_" + upd_nonce()
+    stage := upd_join_path(&tb, &sub)
+    upd_try_rm_all(&stage)
+    if upd_extract_verified(&ab, strings.has_suffix(&info.archive_name, ".zip"), &stage, out_err) < 0 {
+        upd_try_rm_all(&stage)
+        << res
+    }
+    $bn := "xullm"
+    if strings.has_prefix(&info.target, "windows-") { bn = "xullm.exe" }
+    sm := upd_find_file(&stage, &bn, 0)
+    if sm.len == 0 {
+        upd_try_rm_all(&stage)
+        *out_err = "binary '" + bn + "' not found in archive"
+        << res
+    }
+    mb := upd_try_read(&sm, out_err)
+    if out_err.len > 0 || !updater_verify_magic(&mb, &info.target, out_err) {
+        upd_try_rm_all(&stage)
+        << res
+    }
+    $bak := ""
+    if !upd_atomic_replace(&exe, &mb, $&bak, out_err) {
+        upd_try_rm_all(&stage)
+        << res
+    }
+    upd_try_rm_all(&stage)
+    res.to_version = info.latest_version + ""
+    res.install_path = exe
+    res.backup_path = bak
+    res.signature_verified = info.signature_verified
+    res.sha256 = asha
+    *out_err = ""
+    << res
+}
+
+pub fn updater_rollback_sync(install_dir &string, out_err $&string) string {
+    exe := upd_resolve_exe(install_dir)
+    if exe.len == 0 {
+        *out_err = "unable to determine xullm executable path"
+        << ""
+    }
+    prev := exe + ".prev"
+    if upd_try_fsize(&prev) <= 0 {
+        *out_err = "no rollback backup found at " + prev
+        << ""
+    }
+    pb := upd_try_read(&prev, out_err)
+    if out_err.len > 0 { << "" }
+    tgt := updater_target_triple()
+    if !updater_verify_magic(&pb, &tgt, out_err) { << "" }
+    $ign := ""
+    if !upd_atomic_replace(&exe, &pb, $&ign, out_err) { << "" }
+    *out_err = ""
+    << exe
+}
+
+pub fn updater_run_cli(args &[]string) int {
+    $check_only := false
+    $rollback := false
+    $force := false
+    $allow_http := false
+    $as_json := false
+    $req_ver := ""
+    $url_ov := ""
+    $install_dir := ""
+    $si := 1
+    if args.len >= 2 && (args[1] == "self-update" || args[1] == "selfupdate" || args[1] == "upgrade") { si = 2 }
+    $i := si
+    while i < args.len {
+        a := args[i] + ""
+        if a == "--help" || a == "-h" {
+            println("usage: xullm self-update [--check] [--version vX.Y.Z] [--url mirror] [--install-dir dir] [--rollback] [--force] [--allow-insecure-http] [--json]")
+            println("env: XULLM_UPDATE_MIRROR, XULLM_UPDATE_ED25519_PUB")
+            << 0
+        } else if a == "--check" || a == "-c" || a == "--check-update" { check_only = true }
+        else if a == "--rollback" || a == "--rollback-update" { rollback = true }
+        else if a == "--force" || a == "-f" { force = true }
+        else if a == "--allow-insecure-http" { allow_http = true }
+        else if a == "--json" { as_json = true }
+        else if a == "--version" && i + 1 < args.len { i += 1 req_ver = args[i] + "" }
+        else if (a == "--url" || a == "--mirror") && i + 1 < args.len { i += 1 url_ov = args[i] + "" }
+        else if a == "--install-dir" && i + 1 < args.len { i += 1 install_dir = args[i] + "" }
+        else {
+            eprintln("unknown self-update flag: " + a)
+            << 1
+        }
+        i += 1
+    }
+    if rollback {
+        $err := ""
+        rs := updater_rollback_sync(&install_dir, $&err)
+        if err.len > 0 {
+            eprintln("rollback failed: " + err)
+            << 1
+        }
+        if as_json { println("{\"ok\":true,\"rolled_back\":true,\"restored_path\":\"" + upd_json_escape(&rs) + "\"}") }
+        else { println("Rolled back xullm from backup: " + rs) }
+        << 0
+    }
+    if check_only {
+        $err := ""
+        info := updater_check_sync(&req_ver, &url_ov, allow_http, $&err)
+        if err.len > 0 {
+            eprintln("update check failed: " + err)
+            << 1
+        }
+        if as_json { println(updater_info_json(&info)) }
+        else {
+            println("Current version: " + info.current_version)
+            println("Latest version:  " + info.latest_version + " (" + info.tag + ")")
+            println("Archive:         " + info.archive_name)
+            println("SHA-256:         " + info.expected_sha256)
+            if info.update_available { println("Status:          update available") }
+            else { println("Status:          up to date") }
+        }
+        << 0
+    }
+    $err := ""
+    res := updater_apply_sync(&req_ver, &url_ov, &install_dir, force, allow_http, $&err)
+    if err.len > 0 {
+        if strings.has_prefix(&err, "already up to date") && !as_json {
+            println(err)
+            << 0
+        }
+        eprintln("self-update failed: " + err)
+        << 1
+    }
+    if as_json { println(updater_apply_json(&res)) }
+    else {
+        println("Updated xullm " + res.from_version + " -> " + res.to_version)
+        println("  Installed: " + res.install_path)
+        if res.backup_path.len > 0 { println("  Backup:    " + res.backup_path) }
+        println("  SHA-256:   " + res.sha256)
+    }
+    << 0
+}

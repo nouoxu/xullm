@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, target: macos-arm64, ext: "" }
+          - { os: ubuntu-24.04, target: linux-x64, ext: "" }
+          - { os: windows-latest, target: windows-x64, ext: ".exe" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Xu SDK
+        shell: bash
+        run: |
+          XU_VER="$(grep -E '^xu:' xu.xun | awk '{print $NF}')"
+          EXT="tar.gz"
+          [[ "${{ matrix.target }}" == windows-* ]] && EXT="zip"
+          curl -fsSL "https://github.com/xu-language/xu/releases/download/v${XU_VER}/xu-v${XU_VER}-${{ matrix.target }}.${EXT}" -o "$RUNNER_TEMP/xu.${EXT}"
+          mkdir -p "$RUNNER_TEMP/xu"
+          if [[ "$EXT" == "zip" ]]; then unzip -q "$RUNNER_TEMP/xu.zip" -d "$RUNNER_TEMP/xu"; else tar -xzf "$RUNNER_TEMP/xu.tar.gz" -C "$RUNNER_TEMP/xu"; fi
+          echo "XU_ROOT=$(find "$RUNNER_TEMP/xu" -maxdepth 2 -type d -name 'xu-*' | head -n 1)" >> "$GITHUB_ENV"
+      - name: Build & Package
+        shell: bash
+        run: |
+          XU_STDLIB_ROOT="$XU_ROOT/src" "$XU_ROOT/bin/xu" build --tensor-fusion --tensor-fast-math main.xu -o "build/xullm${{ matrix.ext }}"
+          python3 scripts/package.py --target "${{ matrix.target }}" --bin "build/xullm${{ matrix.ext }}" --out-dir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xullm-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xullm-*
+          merge-multiple: true
+          path: dist
+      - name: Rebuild unified SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum *.tar.gz *.zip | sort -k2 > SHA256SUMS.txt
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS.txt

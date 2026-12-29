@@ -450,7 +450,7 @@ fn known_commands() []string {
         "bench", "bench-f32act", "verify", "verify-f32act",
         "quantize", "models", "merge-lora",
         "train-lora", "train-dpo", "train-grpo", "train-rlvr", "train-distill",
-        "help", "version"
+        "self-update", "help", "version"
     ]
 }
 
@@ -707,6 +707,9 @@ fn cmd_serve(model $&mcore.Model, model_id &string, kv $&mcore.PagedKvCache,
 
 pub fn run() int {
     raw_args := os.argv()
+    if raw_args.len >= 2 && (raw_args[1] == "self-update" || raw_args[1] == "selfupdate" || raw_args[1] == "upgrade" || raw_args[1] == "--check-update" || raw_args[1] == "--rollback-update") {
+        << updater_run_cli(&raw_args)
+    }
     $opts := default_cli_options()
     if !parse_cli_args(&raw_args, $&opts) { << 1 }
 

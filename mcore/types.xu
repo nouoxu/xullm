@@ -11,7 +11,7 @@
 #tensor
 #vision
 
-pub const XULLM_VERSION = "0.2.0"
+pub const XULLM_VERSION = "0.3.0"
 pub const RMS_CAP = 2048
 pub const KV_BLOCK_SIZE = 16
 pub const MAX_BATCH_SLOTS = 4
