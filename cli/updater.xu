@@ -3,9 +3,9 @@
 #mcore
 #strings
 
-pub const XULLM_GITHUB_REPO = "xu-language/xullm"
-pub const XULLM_API_BASE = "https://api.github.com/repos/xu-language/xullm/releases"
-pub const XULLM_WEB_BASE = "https://github.com/xu-language/xullm/releases"
+pub const XULLM_GITHUB_REPO = "nouoxu/xullm"
+pub const XULLM_API_BASE = "https://api.github.com/repos/nouoxu/xullm/releases"
+pub const XULLM_WEB_BASE = "https://github.com/nouoxu/xullm/releases"
 pub const XULLM_UPD_SIG_DOMAIN = "xu-release-sums-v1"
 pub const XULLM_UPD_MAX_BYTES = 268435456
 pub const XULLM_UPD_MAX_ENTRIES = 256

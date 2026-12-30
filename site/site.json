@@ -2,7 +2,7 @@
   "id": "xullm",
   "name": "xullm",
   "domain": "https://xullm.xulang.org",
-  "repo": "https://github.com/xu-language/xullm",
+  "repo": "https://github.com/nouoxu/xullm",
   "category": "engine",
   "status": "active",
   "accent_dark": "#818CF8",
@@ -114,7 +114,7 @@
     "link_label": { "en": "API Guide", "zh": "接口说明" },
     "lang": "sh",
     "lines": [
-      "git clone https://github.com/xu-language/xullm && cd xullm",
+      "git clone https://github.com/nouoxu/xullm && cd xullm",
       "make check && make build && make test",
       "./build/xullm quantize ./hf-model model-q4_k_m.gguf --type q4_k_m",
       "./build/xullm serve model-q4_k_m.gguf --gpu --threads 8 --max-slots 8"

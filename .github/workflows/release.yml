@@ -29,7 +29,7 @@ jobs:
           XU_VER="$(grep -E '^xu:' xu.xun | awk '{print $NF}')"
           EXT="tar.gz"
           [[ "${{ matrix.target }}" == windows-* ]] && EXT="zip"
-          curl -fsSL "https://github.com/xu-language/xu/releases/download/v${XU_VER}/xu-v${XU_VER}-${{ matrix.target }}.${EXT}" -o "$RUNNER_TEMP/xu.${EXT}"
+          curl -fsSL "https://github.com/ripetap/xu/releases/download/v${XU_VER}/xu-v${XU_VER}-${{ matrix.target }}.${EXT}" -o "$RUNNER_TEMP/xu.${EXT}"
           mkdir -p "$RUNNER_TEMP/xu"
           if [[ "$EXT" == "zip" ]]; then unzip -q "$RUNNER_TEMP/xu.zip" -d "$RUNNER_TEMP/xu"; else tar -xzf "$RUNNER_TEMP/xu.tar.gz" -C "$RUNNER_TEMP/xu"; fi
           echo "XU_ROOT=$(find "$RUNNER_TEMP/xu" -maxdepth 2 -type d -name 'xu-*' | head -n 1)" >> "$GITHUB_ENV"

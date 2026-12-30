@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   pages:
-    uses: xu-language/website/.github/workflows/subsite-cf-pages.yml@main
+    uses: ripetap/website/.github/workflows/subsite-cf-pages.yml@main
     with:
       project_name: xulang-xullm
       branch_name: ${{ github.ref_name }}

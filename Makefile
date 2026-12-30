@@ -1,4 +1,4 @@
-HOST_XU_ROOT ?= $(abspath ../xu)
+HOST_XU_ROOT ?= $(if $(wildcard ../xu/bin/xu),$(abspath ../xu),$(abspath ../../ripetap/xu))
 HOST_XU_BIN := $(HOST_XU_ROOT)/bin/xu
 ifeq ($(origin XU), undefined)
 ifneq ($(wildcard $(HOST_XU_BIN)),)
