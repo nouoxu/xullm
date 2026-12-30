@@ -36,6 +36,7 @@ jobs:
       - name: Build & Package
         shell: bash
         run: |
+          mkdir -p build
           XU_STDLIB_ROOT="$XU_ROOT/src" "$XU_ROOT/bin/xu" build --tensor-fusion --tensor-fast-math main.xu -o "build/xullm${{ matrix.ext }}"
           python3 scripts/package.py --target "${{ matrix.target }}" --bin "build/xullm${{ matrix.ext }}" --out-dir dist
       - uses: actions/upload-artifact@v4
