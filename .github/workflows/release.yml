@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, target: macos-arm64, ext: "" }
+          - { os: macos-latest, target: macos-arm64, ext: "" }
           - { os: ubuntu-24.04, target: linux-x64, ext: "" }
           - { os: windows-latest, target: windows-x64, ext: ".exe" }
     runs-on: ${{ matrix.os }}
@@ -26,19 +26,28 @@ jobs:
       - name: Install pinned Xu SDK
         shell: bash
         run: |
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
           XU_VER="$(grep -E '^xu:' xu.xun | awk '{print $NF}')"
           EXT="tar.gz"
           [[ "${{ matrix.target }}" == windows-* ]] && EXT="zip"
           curl -fsSL "https://github.com/ripetap/xu/releases/download/v${XU_VER}/xu-v${XU_VER}-${{ matrix.target }}.${EXT}" -o "$RUNNER_TEMP/xu.${EXT}"
           mkdir -p "$RUNNER_TEMP/xu"
-          if [[ "$EXT" == "zip" ]]; then unzip -q "$RUNNER_TEMP/xu.zip" -d "$RUNNER_TEMP/xu"; else tar -xzf "$RUNNER_TEMP/xu.tar.gz" -C "$RUNNER_TEMP/xu"; fi
-          echo "XU_ROOT=$(find "$RUNNER_TEMP/xu" -maxdepth 2 -type d -name 'xu-*' | head -n 1)" >> "$GITHUB_ENV"
+          if [[ "$EXT" == "zip" ]]; then
+            "$PY" -c "import os, zipfile; zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'], 'xu.zip')).extractall(os.path.join(os.environ['RUNNER_TEMP'], 'xu'))"
+          else
+            tar -xzf "$RUNNER_TEMP/xu.tar.gz" -C "$RUNNER_TEMP/xu"
+          fi
+          XU_ROOT="$("$PY" -c "import os, pathlib; d = next(p for p in sorted(pathlib.Path(os.environ['RUNNER_TEMP'], 'xu').glob('xu-*')) if p.is_dir()); print(d)")"
+          echo "XU_ROOT=$XU_ROOT" >> "$GITHUB_ENV"
       - name: Build & Package
         shell: bash
         run: |
+          PY=python3
+          command -v python3 >/dev/null 2>&1 || PY=python
           mkdir -p build
-          XU_STDLIB_ROOT="$XU_ROOT/src" "$XU_ROOT/bin/xu" build --tensor-fusion --tensor-fast-math main.xu -o "build/xullm${{ matrix.ext }}"
-          python3 scripts/package.py --target "${{ matrix.target }}" --bin "build/xullm${{ matrix.ext }}" --out-dir dist
+          XU_STDLIB_ROOT="$XU_ROOT/src" "$XU_ROOT/bin/xu${{ matrix.ext }}" build --tensor-fusion --tensor-fast-math main.xu -o "build/xullm${{ matrix.ext }}"
+          "$PY" scripts/package.py --target "${{ matrix.target }}" --bin "build/xullm${{ matrix.ext }}" --out-dir dist
       - uses: actions/upload-artifact@v4
         with:
           name: xullm-${{ matrix.target }}
