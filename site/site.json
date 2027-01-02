@@ -7,22 +7,22 @@
   "status": "active",
   "accent_dark": "#818CF8",
   "short_title": {
-    "en": "Pure-Xu Local LLM Inference, Serving & Post-Training Engine",
-    "zh": "纯 Xu 本地大模型推理、服务与后训练引擎"
+    "en": "Run, Chat With & Serve AI Models Privately Locally",
+    "zh": "在本地电脑私密运行、对话与微调大模型"
   },
   "eyebrow": {
-    "en": "v{{version}} · Xu SDK v{{xu_sdk}} · MIT · CPU SIMD + Metal GPU",
-    "zh": "v{{version}} · Xu SDK v{{xu_sdk}} · MIT 开源 · CPU SIMD + Metal GPU"
+    "en": "v{{version}} · Offline & Private · Built-In Web Chat · MIT",
+    "zh": "v{{version}} · 离线私密 · 内置网页聊天 · MIT 开源"
   },
   "headline_html": {
     "en": "xu<span class=\"accent\">llm</span>",
     "zh": "xu<span class=\"accent\">llm</span>"
   },
   "tagline": {
-    "en": "Pure-Xu local LLM inference, serving, quantization, multimodal vision & LoRA post-training engine.",
-    "zh": "纯 Xu 本地大模型推理、服务、离线量化、多模态视觉与 LoRA 后训练引擎。"
+    "en": "Run, chat with, serve, compress, and fine-tune open AI language & vision models privately on your own computer — zero cloud fees, one lightweight tool.",
+    "zh": "在自己的电脑上离线运行、对话、部署、压缩和微调开源语言与视觉模型 —— 数据不出本机，免云端费用，一个轻量工具搞定。"
   },
-  "og_badges": ["Zero C/C++ Runtime", "CPU + Metal GPU", "GGUF v3 & VLM", "GBNF / LoRA"],
+  "og_badges": ["100% Private", "Web Chat UI", "Model Compress", "OpenAI API"],
   "mark_path": "/assets/xullm_mark.svg",
   "favicon_path": "/assets/xullm_mark.svg",
   "nav": [
@@ -38,73 +38,73 @@
   ],
   "showcase": {
     "type": "gallery",
-    "title": { "en": "xullm Architecture & CLI", "zh": "xullm 架构与命令行体验" },
+    "title": { "en": "xullm Experience", "zh": "xullm 使用体验" },
     "items": [
       {
-        "label": { "en": "Execution Stack", "zh": "执行架构" },
+        "label": { "en": "Easy Local Setup", "zh": "轻量免折腾" },
         "image": "/assets/showcase-arch.webp",
         "caption": {
-          "en": "Standalone single-binary engine built directly on #tensor, #sync/pool, #net/http, #image, and pure-Xu Metal GPU kernels.",
-          "zh": "基于 #tensor、#sync/pool、#net/http、#image 与纯 Xu Metal GPU 核构建的零外部运行时单二进制引擎。"
+          "en": "One lightweight program runs models right on your computer — no Python environment or heavy runtime setup needed.",
+          "zh": "单个轻量程序即可在本地直接运行大模型，无需折腾 Python 或复杂运行环境。"
         },
-        "tags": ["arm64 / x86_64", "Zero C/C++ Runtime", "MIR Tensor Fusion"]
+        "tags": ["No Python Setup", "Private & Offline", "Fast Startup"]
       },
       {
-        "label": { "en": "CLI & Serving", "zh": "CLI 与服务" },
+        "label": { "en": "Chat & Local API", "zh": "对话与兼容接口" },
         "image": "/assets/showcase-serving.webp",
         "caption": {
-          "en": "llama.cpp-style workflow with OpenAI, Anthropic, Responses, and Ollama compatible endpoints plus Prometheus metrics.",
-          "zh": "兼容 llama.cpp 风格命令行与 OpenAI / Anthropic / Responses / Ollama 协议，内置 Prometheus 指标。"
+          "en": "Built-in Web Chat UI plus OpenAI, Anthropic, and Ollama-compatible endpoints so your favorite apps work seamlessly offline.",
+          "zh": "自带开箱即用的网页聊天界面，并兼容 OpenAI / Anthropic / Ollama 常用接口，无缝接入现有工具。"
         },
-        "tags": ["Continuous Batching", "JSON Schema", "GGUF v3"]
+        "tags": ["Web Chat UI", "Drop-In API", "Structured Output"]
       }
     ]
   },
   "metrics": [
-    { "value": "CPU+Metal", "label": { "en": "SIMD Fusion & GPU Offload", "zh": "多核 SIMD 与 Metal GPU" } },
-    { "value": "GGUF v3", "label": { "en": "K-Quants & SafeTensors", "zh": "多源量化与流式加载" } },
-    { "value": "VLM+GBNF", "label": { "en": "Vision & JSON Schema", "zh": "多模态视觉与结构化解码" } },
-    { "value": "3 APIs", "label": { "en": "OpenAI · Anthropic · Ollama", "zh": "兼容三大标准服务协议" } }
+    { "value": "Private", "label": { "en": "100% Local, Zero Cloud Fees", "zh": "数据不出本机，免订阅" } },
+    { "value": "Simple", "label": { "en": "No Python or Heavy Setup", "zh": "免配 Python 复杂环境" } },
+    { "value": "3 APIs", "label": { "en": "OpenAI · Anthropic · Ollama", "zh": "无缝兼容三大主流接口" } },
+    { "value": "All-in-One", "label": { "en": "Chat · Serve · Compress · Tune", "zh": "对话 / 服务 / 压缩 / 微调" } }
   ],
   "cards": [
     {
-      "kicker": { "en": "Inference", "zh": "核心推理" },
-      "title": { "en": "CPU SIMD & Metal GPU", "zh": "多核 SIMD 与 Metal 加速" },
+      "kicker": { "en": "Run Fast", "zh": "轻快运行" },
+      "title": { "en": "Use Your Laptop or Desktop Smoothly", "zh": "省内存、充分利用本机性能" },
       "body_html": {
-        "en": "Zero-copy <code>mmap</code> weights, MIR tensor fusion (<code>--tensor-fusion</code>), <code>#sync/pool</code> threads, and pure-Xu Metal GPU offload (<code>--gpu</code>).",
-        "zh": "零拷贝 <code>mmap</code> 权重加载、MIR 张量融合、多线程线程池与纯 Xu Metal GPU 卸载（<code>--gpu</code>）。"
+        "en": "Streams model weights directly from disk to keep memory lean while accelerating generation on multi-core CPU and Apple Silicon.",
+        "zh": "按需流式读取模型节省内存，自动利用多核 CPU 与 Apple Silicon 加速，打开即可畅快对话。"
       },
-      "tags": ["Paged KV", "Speculative --draft", "Metal GPU"],
+      "tags": ["Low Memory", "Fast Reply", "Offline"],
       "href": "/docs/overview/"
     },
     {
-      "kicker": { "en": "Architectures", "zh": "模型矩阵" },
-      "title": { "en": "GGUF v3, MoE, MLA & SSM", "zh": "全架构与离线量化" },
+      "kicker": { "en": "Wide Support", "zh": "模型丰富" },
+      "title": { "en": "Works With Popular Open Models", "zh": "支持主流开源模型与离线压缩" },
       "body_html": {
-        "en": "LLaMA, Qwen2/3, Gemma, Mistral, Mixtral/DeepSeek MoE &amp; MLA, Mamba hybrid SSM, and offline <code>q4_k_m</code>/<code>q5_k_m</code> GGUF quantization.",
-        "zh": "覆盖 LLaMA、Qwen2/3、Gemma、Mistral、MoE、DeepSeek MLA、Mamba 混合架构与离线 GGUF v3 量化。"
+        "en": "Run LLaMA, Qwen, Gemma, Mistral, DeepSeek, and more — or shrink large HuggingFace models locally to fit smaller machines.",
+        "zh": "覆盖 LLaMA、Qwen、Gemma、Mistral、DeepSeek 等常见模型，还能一键离线压缩，小内存电脑也能跑。"
       },
-      "tags": ["SafeTensors", "Q2_K–Q8_K", "HF Sharded"],
+      "tags": ["GGUF", "SafeTensors", "Compress"],
       "href": "/models/"
     },
     {
-      "kicker": { "en": "Multimodal & Grammar", "zh": "视觉与约束" },
-      "title": { "en": "VLM & JSON Schema Decoding", "zh": "多模态视觉与语法约束" },
+      "kicker": { "en": "Vision & Reliable Output", "zh": "识图与可靠输出" },
+      "title": { "en": "Understand Images & Valid JSON", "zh": "看懂图片，严格按格式输出" },
       "body_html": {
-        "en": "ViT+MLP <code>--mmproj</code> vision encoder with SSRF/LFI policy guards, plus Trie-indexed GBNF &amp; native JSON Schema masking.",
-        "zh": "内置 ViT+MLP <code>--mmproj</code> 视觉编码与 SSRF 防护，以及 Trie 加速的 GBNF / JSON Schema 约束解码。"
+        "en": "Ask questions about images with vision models and guarantee valid JSON output for scripts, bots, and automated workflows.",
+        "zh": "搭配视觉模型直接提问图片内容，并可约束模型严格输出合法 JSON，方便接入自动化流程。"
       },
-      "tags": ["PNG/JPEG/BMP", "GBNF Trie", "response_format"],
+      "tags": ["Vision", "Valid JSON", "Tool Ready"],
       "href": "/docs/overview/"
     },
     {
-      "kicker": { "en": "Post-Training", "zh": "微调对齐" },
-      "title": { "en": "LoRA, DPO, GRPO & RLVR", "zh": "纯 Xu 后训练套件" },
+      "kicker": { "en": "Customize", "zh": "专属定制" },
+      "title": { "en": "Fine-Tune on Your Own Data", "zh": "用自己的数据轻量微调" },
       "body_html": {
-        "en": "Built-in CPU <code>f32</code> LoRA SFT, DPO, GRPO, RLVR, distillation, checkpoint resume, and PEFT SafeTensors export &amp; merge.",
-        "zh": "内置 CPU <code>f32</code> LoRA 微调、DPO、GRPO、RLVR、蒸馏训练、断点续训与 PEFT SafeTensors 合并导出。"
+        "en": "Train compact adapters locally on your own examples with checkpoint resume and easy export back to standard formats.",
+        "zh": "直接在本机用自己的数据微调模型，支持断点续训与一键合并导出。"
       },
-      "tags": ["train-lora", "train-dpo", "train-grpo"],
+      "tags": ["Fine-Tune", "Resume Safe", "Export"],
       "href": "/docs/roadmap/"
     }
   ],
@@ -130,9 +130,9 @@
     "cta": { "en": "Open Xu AI Guide", "zh": "打开 Xu AI 指南" }
   },
   "docs": [
-    { "slug": "overview", "source": "README.md", "source_zh": "README.zh-CN.md", "group": { "en": "Core", "zh": "概览" }, "title": { "en": "Overview & CLI", "zh": "项目概览与 CLI" }, "summary": { "en": "Package layout, supported formats, build options, and subcommands.", "zh": "模块结构、模型格式、编译选项与完整子命令说明。" } },
-    { "slug": "roadmap", "source": "ROADMAP.md", "group": { "en": "Plan", "zh": "规划" }, "title": { "en": "Roadmap", "zh": "演进路线图" }, "summary": { "en": "Planned milestones for kernels, serving, quantization, and training.", "zh": "算子优化、服务能力、量化格式与训练功能路线图。" } },
-    { "slug": "references", "source": "REFERENCES.md", "group": { "en": "Research", "zh": "致谢" }, "title": { "en": "References & Papers", "zh": "论文与标准致谢" }, "summary": { "en": "Academic papers and technical standards mapped to xullm modules.", "zh": "与 xullm 源码模块一一对应的学术论文与技术标准。" } }
+    { "slug": "overview", "source": "README.md", "source_zh": "README.zh-CN.md", "group": { "en": "Core", "zh": "概览" }, "title": { "en": "Overview & Quick Start", "zh": "概览与快速开始" }, "summary": { "en": "What you can do with xullm, supported models, and commands.", "zh": "主要用途、优点、支持模型与常用命令。" } },
+    { "slug": "roadmap", "source": "ROADMAP.md", "group": { "en": "Plan", "zh": "规划" }, "title": { "en": "Roadmap", "zh": "演进路线图" }, "summary": { "en": "Upcoming improvements in speed, models, and fine-tuning.", "zh": "后续在速度、模型支持与微调方面的规划。" } },
+    { "slug": "references", "source": "REFERENCES.md", "group": { "en": "Research", "zh": "致谢" }, "title": { "en": "References & Papers", "zh": "论文与标准致谢" }, "summary": { "en": "Research papers and open standards behind xullm.", "zh": "xullm 参考的学术论文与开放标准。" } }
   ],
   "pages": [
     {

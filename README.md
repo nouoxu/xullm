@@ -1,28 +1,26 @@
-# `xullm` — Pure-Xu Local LLM Inference & Serving Engine
+# `xullm` — Run AI Models Privately on Your Computer
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Website](https://xullm.xulang.org)
 
-`xullm` (`github.com/nouoxu/xullm`) is a standalone, zero-C/C++-runtime LLM inference, serving, quantization, multimodal vision, structured decoding, and LoRA post-training engine written in pure Xu, compiled to native machine code (`arm64` / `x86_64`).
+`xullm` (`github.com/nouoxu/xullm`) is a lightweight, all-in-one local AI tool for running, chatting with, serving, compressing, and fine-tuning open-source language and vision models right on your own computer (**macOS** / **Linux**, `arm64` / `x86_64`) — no cloud fees, no data leaving your machine, and no complex Python or CUDA setup.
 
-It provides a `llama.cpp`-style single-binary CLI and OpenAI/Anthropic/Ollama-compatible HTTP server built directly on Xu's lower-level `#tensor`, `#sync/pool`, `#net/http`, `#image`, and MIR tensor-fusion infrastructure (`--tensor-fusion --tensor-fast-math`). Lower-level tensor primitives remain in `xu/src/tensor` and GPU backends remain in `packages/gpu` / `packages/llm_metal`.
+## What You Can Do & Key Benefits
 
-## Package Layout
+- **Chat privately offline with zero cloud bills**: Start chatting or generating text with one command (`xullm run` / `xullm chat`), with a built-in Web Chat UI that works in your browser immediately.
+- **Drop-in replacement for cloud AI APIs**: Serve local models through standard OpenAI, Anthropic, and Ollama-compatible endpoints so your favorite coding assistants and apps work seamlessly offline.
+- **Understand images & produce clean structured output**: Attach images with vision-capable models and enforce valid JSON output schemas for reliable automation and tool use.
+- **Fast on laptops & desktops with one small tool**: Built to start quickly, stream model files straight from disk to save memory, and accelerate inference on CPU and Apple Silicon GPU without installing Python or heavy C++ runtimes.
+- **Compress & customize models locally**: Convert and shrink HuggingFace models into compact GGUF files (`quantize`), manage downloaded models easily (`models`), and fine-tune adapters on your own data (`train-lora`, `train-dpo`, `train-grpo`, `train-distill`).
 
-- [main.xu](main.xu): Thin `@main` entrypoint delegating to `@cli`.
-- [common/](common/) (`@common`): Zero-internal-dependency binary LE, text/JSON helpers, and GGUF metadata I/O constants (`binary.xu`, `text.xu`, `gguf_io.xu`).
-- [mcore/](mcore/) (`@mcore`): Core model config/types, paged KV cache with Mamba snapshots, reusable `InferScratch`, and RoPE/YaRN table builders (`types.xu`, `kv.xu`, `scratch.xu`, `rope.xu`).
-- [tokenizer/](tokenizer/) (`@tokenizer`) & [sampler/](sampler/) (`@sampler`): SentencePiece/GPT-2 BPE encoding, tool-call/think-tag parsing, chat templates (`ChatML`/`Llama-3`/`Gemma`/`Gemma-4`/`Mistral`), sampling, logit bias/softcap, JSON state masking, and logprobs.
-- [engine/](engine/) (`@engine`): MIR `--tensor-fusion` SIMD kernels (`kernels.xu`), CPU/compact dispatch (`dispatch.xu`), transformer/MoE/MLA/Mamba/Gemma-4 forward (`forward.xu`), prefill/continuous batching (`batch.xu`), generation/perplexity/inspect/speculative decoding (`generate.xu`).
-- [loader/](loader/) (`@loader`): Unified SafeTensors/mmap loader (`safetensors.xu`), modular GGUF v2/v3 loader (`gguf_header.xu`, `gguf.xu`), HF sharded dir loader (`hf.xu`), LoRA adapter load/merge (`lora.xu`), and staged Metal init/streaming planner (`metal_init.xu`).
-- [serve/](serve/) (`@serve`): HTTP/SSE connection loop (`http.xu`), built-in zero-dependency Web Chat UI (`webui.xu`), OpenAI/Anthropic/Responses/Ollama request parsers & formatters (`protocol.xu`), and `ServeSlot`-based continuous batching scheduler (`scheduler.xu`).
-- [train/](train/) (`@train`): Shared `LoraTrainCtx` (`common.xu`) with SFT (`sft.xu`), DPO (`dpo.xu`), GRPO/RLVR (`rl.xu`), and logit distillation (`distill.xu`) trainers.
-- [cli/](cli/) (`@cli`): Command help (`help.xu`), `CliOptions` flag parser with natural float flags & typo suggestions (`options.xu`), `run`/`chat` interactive REPL (`chat.xu`), and per-command handlers (`commands.xu`).
-- [gpu_metal/](gpu_metal/) (`@gpu_metal`): Standalone Apple Metal backend (`mod.xu`, `encode.xu`, `forward.xu`, `shaders.xu`, `stream.xu`) with zero internal package dependencies.
-- [mt/mod.xu](mt/mod.xu) (`@mt`): Standalone multi-threaded CPU scratch/kernel helpers.
-- [vision/mod.xu](vision/mod.xu) (`@vision`): `--mmproj` ViT+MLP vision encoder supporting both SafeTensors projectors and `mmproj.gguf` (`F32`/`F16`/`BF16`), native `#image/png`, `#image/jpeg`, PPM (`P6`/`P3`), 24-bit BMP, base64 `data:` URI, `http(s)://` URL, and `rgb:` decoding with configurable SSRF/LFI image loading policy (`ImageLoadPolicy`), bilinear resizing, channel normalization, and multi-image embedding extraction.
-- [gbnf/mod.xu](gbnf/mod.xu) (`@gbnf`): GBNF grammar compiler, Trie-indexed `VocabIndex` + `GbnfMaskCache` (`grammar_hash` keyed), and native JSON Schema → GBNF compiler (`--json-schema` CLI & `response_format` / `text.format` `json_schema` HTTP enforcement, including `$ref`/`$defs`, `allOf`, `anyOf`/`oneOf`, `enum`/`const`, `pattern`, and numeric/length/item bounds).
-- [quantize/mod.xu](quantize/mod.xu) (`@quantize`): Multi-source offline GGUF v3 quantizer accepting single-file SafeTensors (`F32`/`F16`/`BF16`), HuggingFace directories (sharded/single + `config.json` + `tokenizer.json` + `tokenizer_config.json`), or existing `GGUF` files, emitting `q4_0`, `q8_0`, `q4_k`, `q5_k`, `q6_k`, `q4_k_m`, and `q5_k_m`.
-- [models/mod.xu](models/mod.xu) (`@models`): Local model cache manager (`models list`, `models pull`, `models rm`).
+<details>
+<summary>Internal Module Layout (for contributors)</summary>
+
+- [main.xu](main.xu): CLI entrypoint delegating to `@cli`.
+- [common/](common/), [mcore/](mcore/), [tokenizer/](tokenizer/), [sampler/](sampler/): Helpers, config/KV cache, tokenizers, chat templates, and sampling.
+- [engine/](engine/), [loader/](loader/), [gpu_metal/](gpu_metal/), [mt/mod.xu](mt/mod.xu): Inference forward passes, SafeTensors/GGUF/HF/LoRA loaders, Metal GPU & CPU multithreading.
+- [serve/](serve/), [train/](train/), [cli/](cli/), [vision/mod.xu](vision/mod.xu), [gbnf/mod.xu](gbnf/mod.xu), [quantize/mod.xu](quantize/mod.xu), [models/mod.xu](models/mod.xu): HTTP server & Web UI, LoRA training, CLI, vision encoding, grammar constraints, offline quantization, and model cache management.
+
+</details>
 
 ## Supported Formats & Architectures
 

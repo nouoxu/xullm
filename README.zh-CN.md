@@ -1,28 +1,26 @@
-# `xullm` — 纯 Xu 本地 LLM 推理与服务引擎
+# `xullm` — 在自己电脑上私密运行大模型
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [官网](https://xullm.xulang.org/zh/)
 
-`xullm`（`github.com/nouoxu/xullm`）是从原 `examples/llm_engine` 独立出的纯 Xu 本地大模型推理、服务、离线量化、多模态视觉（VLM）、语法约束解码与 LoRA 后训练引擎，直接编译为原生机器码（`arm64` / `x86_64`），零 C/C++ 推理运行时依赖。
+`xullm`（`github.com/nouoxu/xullm`）是一款轻巧的一体化本地 AI 工具，让你在自己的电脑（**macOS** / **Linux**，`arm64` / `x86_64`）上直接运行、对话、部署、压缩和微调开源大语言与视觉模型 —— 数据不出本机、无需云端订阅费，也不用折腾复杂的 Python 或 CUDA 环境。
 
-它提供类似 `llama.cpp` 的单二进制 CLI 与兼容 OpenAI / Anthropic / Responses / Ollama 的 HTTP/SSE 服务，底层直接复用 Xu 标准库 `#tensor`、`#sync/pool`、`#net/http`、`#image` 以及编译器 MIR 张量融合（`--tensor-fusion --tensor-fast-math`）；底层张量原语保留在 `xu/src/tensor`，GPU 后端保留在 `packages/gpu` 与 `packages/llm_metal`。
+## 主要用途与优点
 
-## 模块结构
+- **离线私密对话，零云端费用**：一条命令即可开始流式问答或多轮对话（`xullm run` / `xullm chat`），并自带开箱即用的网页聊天界面。
+- **无缝对接现有 AI 工具**：内置兼容 OpenAI、Anthropic 与 Ollama 的本地接口，常用的编程助手与第三方客户端可直接切到本地模型。
+- **看懂图片，稳定输出结构化内容**：支持搭配视觉模型分析图片，也能按指定的 JSON 格式严格输出，方便自动化流程与工具调用。
+- **轻巧省心，直接充分利用本机性能**：单个轻量程序即可启动，按需流式读取模型文件节省内存，支持多核 CPU 与 Apple Silicon GPU 加速，无需安装 Python 或额外运行时。
+- **本地压缩与个性化微调**：一键把大型模型压缩成更省内存的 GGUF 格式（`quantize`），方便管理本地模型（`models`），并支持用自己的数据做轻量微调（`train-lora`、`train-dpo`、`train-grpo`、`train-distill`）。
 
-- [main.xu](main.xu)：极简 `@main` 入口，直接委托 `cli.run()`。
-- [common/](common/)（`@common`）：零内部依赖叶子包，提供小端二进制读写、文本/JSON 辅助与 GGUF 元数据常量与跳过/读取工具（`binary.xu`、`text.xu`、`gguf_io.xu`）。
-- [mcore/](mcore/)（`@mcore`）：模型配置与核心数据结构、支持 Mamba 快照的 Paged KV Cache、复用 `InferScratch` 与 RoPE/YaRN 旋转表构建（`types.xu`、`kv.xu`、`scratch.xu`、`rope.xu`）。
-- [tokenizer/](tokenizer/)（`@tokenizer`）与 [sampler/](sampler/)（`@sampler`）：SentencePiece/GPT-2 BPE 分词、工具调用/`<think>` 标签解析、对话模板（ChatML/Llama-3/Gemma/Gemma-4/Mistral）、采样、logit bias/softcap、JSON 状态约束与 logprobs。
-- [engine/](engine/)（`@engine`）：保留 9 个 MIR `--tensor-fusion` 热路径算子（`kernels.xu`）、CPU/紧致权重分发（`dispatch.xu`）、Transformer/MoE/MLA/Mamba/Gemma-4 前向（`forward.xu`）、预填充与连续批处理（`batch.xu`）、生成/困惑度/检视/投机解码（`generate.xu`）。
-- [loader/](loader/)（`@loader`）：统一的 SafeTensors/mmap 加载器（`safetensors.xu`）、模块化 GGUF v2/v3 流式加载（`gguf_header.xu`、`gguf.xu`）、HF 分片目录加载（`hf.xu`）、LoRA 加载与合并（`lora.xu`）及分阶段 Metal 初始化与流式规划（`metal_init.xu`）。
-- [serve/](serve/)（`@serve`）：HTTP/SSE 连接循环（`http.xu`）、零依赖内置 Web Chat UI（`webui.xu`）、OpenAI/Anthropic/Responses/Ollama 协议解析与输出格式化（`protocol.xu`）、基于 `ServeSlot` 的连续批处理调度器（`scheduler.xu`）。
-- [train/](train/)（`@train`）：共享 `LoraTrainCtx`（`common.xu`）及 SFT（`sft.xu`）、DPO（`dpo.xu`）、GRPO/RLVR（`rl.xu`）、蒸馏（`distill.xu`）训练器。
-- [cli/](cli/)（`@cli`）：命令帮助（`help.xu`）、支持浮点采样参数与拼写纠错的 `CliOptions` 解析器（`options.xu`）、`run`/`chat` 交互式 REPL（`chat.xu`）与分命令执行器（`commands.xu`）。
-- [gpu_metal/](gpu_metal/)（`@gpu_metal`）：零内部依赖的 Apple Metal 后端（`mod.xu`、`encode.xu`、`forward.xu`、`shaders.xu`、`stream.xu`）。
-- [mt/mod.xu](mt/mod.xu)（`@mt`）：零内部依赖的多线程 CPU 辅助模块。
-- [vision/mod.xu](vision/mod.xu)（`@vision`）：`--mmproj` ViT+MLP 视觉编码器，支持 SafeTensors 投影器与 `mmproj.gguf`（`F32`/`F16`/`BF16`），支持 PNG、JPEG、PPM、24 位 BMP、base64 `data:` URI、`http(s)://` URL 与 `rgb:` 解码，内置 SSRF/LFI 图像加载策略（`ImageLoadPolicy`）、双线性缩放与多图嵌入提取。
-- [gbnf/mod.xu](gbnf/mod.xu)（`@gbnf`）：GBNF 语法编译器、Trie 索引 `VocabIndex` + `GbnfMaskCache`（含 `grammar_hash` 键校验）与原生 JSON Schema → GBNF 编译器（支持 `--json-schema` 与 HTTP `response_format`/`text.format`，包含 `$ref`/`$defs`、`allOf`、`anyOf`/`oneOf`、`enum`/`const`、`pattern` 及数值/长度/数组边界）。
-- [quantize/mod.xu](quantize/mod.xu)（`@quantize`）：多源离线 GGUF v3 量化器，支持 SafeTensors（`F32`/`F16`/`BF16`）、HuggingFace 目录或现有 GGUF 文件，输出 `q4_0`、`q8_0`、`q4_k`、`q5_k`、`q6_k`、`q4_k_m` 与 `q5_k_m`。
-- [models/mod.xu](models/mod.xu)（`@models`）：本地模型缓存管理（`models list`、`models pull`、`models rm`）。
+<details>
+<summary>内部模块结构（面向贡献者）</summary>
+
+- [main.xu](main.xu)：CLI 入口，委托给 `@cli`。
+- [common/](common/)、[mcore/](mcore/)、[tokenizer/](tokenizer/)、[sampler/](sampler/)：基础工具、模型配置与缓存、分词器、对话模板与采样。
+- [engine/](engine/)、[loader/](loader/)、[gpu_metal/](gpu_metal/)、[mt/mod.xu](mt/mod.xu)：前向推理、多格式加载、Metal GPU 与 CPU 多线程加速。
+- [serve/](serve/)、[train/](train/)、[cli/](cli/)、[vision/mod.xu](vision/mod.xu)、[gbnf/mod.xu](gbnf/mod.xu)、[quantize/mod.xu](quantize/mod.xu)、[models/mod.xu](models/mod.xu)：HTTP 服务与网页聊天、微调训练、命令行、视觉理解、语法约束、离线压缩与模型管理。
+
+</details>
 
 ## 支持格式与架构
 
